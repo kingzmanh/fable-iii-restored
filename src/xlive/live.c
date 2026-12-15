@@ -205,12 +205,20 @@ DWORD XAPI XLiveQueryProtectedDataInformation(HANDLE h, DWORD *pInfo)
 }
 DWORD XAPI XLiveCloseProtectedDataContext(HANDLE h) { return XCloseHandle(h); }
 
+/* Both return HRESULTs, like real GFWL: the game's load path (Fable3.exe ~0x7485e7) asks for
+ * the size with a NULL buffer and goes on only if the result is exactly
+ * HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER) = 0x8007007A; anything else is a "corrupted"
+ * save. Plain Win32 codes (122) made every save fail to load. */
+#define PD_E_INSUFFICIENT_BUFFER ((DWORD)0x8007007A) /* HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER) */
+#define PD_E_INVALID_DATA        ((DWORD)0x8007000D) /* HRESULT_FROM_WIN32(ERROR_INVALID_DATA) */
+#define PD_E_INVALIDARG          ((DWORD)0x80070057) /* E_INVALIDARG */
+
 DWORD XAPI XLiveProtectData(BYTE *pIn, DWORD cbIn, BYTE *pOut, DWORD *pcbOut, HANDLE h)
 {
     (void)h;
-    if (!pcbOut) return ERROR_INVALID_PARAMETER;
+    if (!pcbOut) return PD_E_INVALIDARG;
     DWORD need = cbIn + sizeof(pd_hdr);
-    if (!pOut || *pcbOut < need) { *pcbOut = need; return ERROR_INSUFFICIENT_BUFFER; }
+    if (!pOut || *pcbOut < need) { *pcbOut = need; return PD_E_INSUFFICIENT_BUFFER; }
     pd_hdr hd = { PD_MAGIC, cbIn };
     memcpy(pOut, &hd, sizeof hd);
     if (cbIn) memcpy(pOut + sizeof hd, pIn, cbIn);
@@ -218,20 +226,25 @@ DWORD XAPI XLiveProtectData(BYTE *pIn, DWORD cbIn, BYTE *pOut, DWORD *pcbOut, HA
     return ERROR_SUCCESS;
 }
 
-DWORD XAPI XLiveUnprotectData(BYTE *pIn, DWORD cbIn, BYTE *pOut, DWORD *pcbOut, HANDLE h)
+/* The last parameter is an out HANDLE* (the context the data was protected with), not an in
+ * HANDLE: the game later closes whatever lands there. Give it a real context on success and
+ * NULL otherwise, so it never closes stack garbage (XCloseHandle passes unknown handles on to
+ * CloseHandle). */
+DWORD XAPI XLiveUnprotectData(BYTE *pIn, DWORD cbIn, BYTE *pOut, DWORD *pcbOut, HANDLE *phContext)
 {
-    (void)h;
-    if (!pcbOut || !pIn) return ERROR_INVALID_PARAMETER;
+    if (phContext) *phContext = NULL;
+    if (!pcbOut || !pIn) return PD_E_INVALIDARG;
     pd_hdr hd;
-    if (cbIn < sizeof hd) return ERROR_INVALID_DATA;
+    if (cbIn < sizeof hd) return PD_E_INVALID_DATA;
     memcpy(&hd, pIn, sizeof hd);
     if (hd.magic != PD_MAGIC || hd.size > cbIn - sizeof hd) {
         xl_log("XLiveUnprotectData: data from real GFWL (%lu bytes) cannot be read", cbIn);
-        return ERROR_INVALID_DATA;
+        return PD_E_INVALID_DATA;
     }
-    if (!pOut || *pcbOut < hd.size) { *pcbOut = hd.size; return ERROR_INSUFFICIENT_BUFFER; }
+    if (!pOut || *pcbOut < hd.size) { *pcbOut = hd.size; return PD_E_INSUFFICIENT_BUFFER; }
     memcpy(pOut, pIn + sizeof hd, hd.size);
     *pcbOut = hd.size;
+    if (phContext) *phContext = xl_handle_new(5);
     return ERROR_SUCCESS;
 }
 
