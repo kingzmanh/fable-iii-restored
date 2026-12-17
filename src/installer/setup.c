@@ -25,7 +25,7 @@
 #include "xboxlive.h"
 
 #define APP_NAME L"Fable III Restored"
-#define APP_VER  L"1.0.0"
+#define APP_VER  L"1.0.1"
 #define UNINST_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FableIIIRestored"
 #define RES_XLIVE    101
 #define RES_LAUNCHER 102

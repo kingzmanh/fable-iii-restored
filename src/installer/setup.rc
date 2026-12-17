@@ -4,8 +4,8 @@
 101 RCDATA "../../build/xlive.dll"
 102 RCDATA "../../build/FableLauncher.exe"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,0,1,0
+PRODUCTVERSION 1,0,1,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -13,8 +13,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Fable III Restored Setup"
       VALUE "ProductName", "Fable III Restored"
-      VALUE "FileVersion", "1.0.0"
-      VALUE "ProductVersion", "1.0.0"
+      VALUE "FileVersion", "1.0.1"
+      VALUE "ProductVersion", "1.0.1"
       VALUE "OriginalFilename", "Fable3Restored-Setup.exe"
     END
   END
